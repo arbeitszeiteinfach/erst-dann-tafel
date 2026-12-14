@@ -1,5 +1,5 @@
 // Hält die App offline verfügbar. Bei einer neuen Version die Nummer erhöhen.
-const C = 'erstdann-v4';
+const C = 'erstdann-v5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest','apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

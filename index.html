@@ -201,7 +201,7 @@ const ro=new ResizeObserver(()=>fit());ro.observe(document.body);
 // ---------- Platzieren, Ziehen, Vorlesen ----------
 function place(i,id){st.slots[i]=id;picked=null;save();render()}
 function speakSlot(i){
- const c=byId(st.slots[i]);if(!c)return;say(c.label);
+ const c=byId(st.slots[i]);if(!c)return;say(['Erst','dann','danach'][i]+' '+c.label);
  const s=document.querySelector(`.slot[data-i="${i}"]`);if(s){s.classList.remove('say');void s.offsetWidth;s.classList.add('say')}
 }
 function tap(el){
