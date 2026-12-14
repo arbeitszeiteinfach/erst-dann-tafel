@@ -39,8 +39,9 @@ dialog h3 img{width:44px;height:44px;border-radius:10px}
 .arrow svg{width:clamp(26px,4vw,56px);height:auto}
 .slot{position:relative;display:flex;flex-direction:column;border:6px solid var(--c);border-radius:24px;background:var(--card);overflow:hidden;cursor:pointer;text-align:center;touch-action:none}
 .slot h2{margin:0;background:var(--c);color:var(--t,#fff);font-size:clamp(22px,3.4vw,42px);line-height:1.1;padding:4px 8px 8px}
-.pic{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;padding:clamp(6px,1.6vw,20px);pointer-events:none}
-.pic>img,.pic>svg{width:100%;height:100%;object-fit:contain}
+.pic{--pp:clamp(6px,1.6vw,20px);position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;padding:var(--pp);pointer-events:none}
+/* Bilder absolut einpassen: so bestimmt nie das Foto die Höhe, und die Beschriftung bleibt frei */
+.pic>img,.pic>svg{position:absolute;top:var(--pp);left:var(--pp);width:calc(100% - 2*var(--pp));height:calc(100% - 2*var(--pp));object-fit:contain}
 .lbl{font-size:clamp(18px,2.6vw,32px);font-weight:700;line-height:1.15;padding:0 10px 10px;min-height:1.5em;pointer-events:none}
 .empty{width:86%;height:86%;display:grid;place-items:center;border:3px dashed var(--line);border-radius:16px;color:var(--mute);font-size:17px;padding:8px}
 .slot.target{box-shadow:0 0 0 5px var(--bg),0 0 0 10px var(--sel)}
@@ -51,14 +52,14 @@ dialog h3 img{width:44px;height:44px;border-radius:10px}
 #tray{flex:0 0 auto;background:var(--band);border-top:2px solid var(--line);padding:12px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #grid{display:grid;grid-template-columns:repeat(var(--cols,8),var(--s));grid-auto-rows:var(--s);gap:10px;justify-content:center}
 .sym{width:var(--s);height:var(--s);padding:6px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:none;overflow:hidden}
-.sym .pic{width:100%;padding:2px}
+.sym .pic{--pp:2px;width:100%}
 .sym span{font-size:clamp(12px,calc(var(--s)*.13),16px);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;pointer-events:none}
 .sym.on{border-color:var(--sel);box-shadow:0 0 0 3px var(--sel)}
 .sym.drag{opacity:.35}
 .none{color:var(--mute);text-align:center;margin:8px 0}
 #ghost{position:fixed;left:0;top:0;width:var(--s);height:var(--s);padding:8px;border-radius:14px;background:var(--card);border:2px solid var(--sel);box-shadow:0 10px 30px rgba(0,0,0,.3);pointer-events:none;z-index:10;display:grid}
 #ghost[hidden]{display:none}
-#ghost svg,#ghost img{width:100%;height:100%;object-fit:contain}
+#ghost svg,#ghost img{position:absolute;top:8px;left:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain}
 
 dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:20px;width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px)}
 dialog[open]{display:flex;flex-direction:column}
@@ -80,8 +81,8 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--erst);flex:none}
 #list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1 1 auto;min-height:120px;border-top:2px solid var(--line)}
 #list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 #list li.off .th{opacity:.35}
-.th{width:52px;height:52px;flex:none;display:grid}
-.th svg,.th img{width:100%;height:100%;object-fit:contain}
+.th{position:relative;width:52px;height:52px;flex:none}
+.th svg,.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #list input[type=text]{flex:1 1 120px;font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);padding:0 10px;background:var(--bg);color:var(--ink)}
 #list button{padding:0;width:44px;flex:none}
 #list .del{width:auto;padding:0 10px;color:#c4122f}
@@ -190,13 +191,19 @@ function renderTray(){
 function fit(){
  const g=$('#grid'),cols=st.cols,rows=Math.max(1,Math.ceil(visible().length/cols)),gap=10;
  const W=$('#tray').clientWidth-parseFloat(getComputedStyle($('#tray')).paddingLeft)*2;
- const H=innerHeight*.5-24;
+ // Höhe des Layouts, nicht innerHeight: die Bildschirmtastatur verkleinert innerHeight auf dem iPad
+ const H=document.documentElement.clientHeight*.5-24;
  const s=Math.max(56,Math.floor(Math.min((W-gap*(cols-1))/cols,(H-gap*(rows-1))/rows,180)));
  document.documentElement.style.setProperty('--s',s+'px');
  g.style.setProperty('--cols',cols);
 }
 const render=()=>{renderBoard();renderTray()};
-const ro=new ResizeObserver(()=>fit());ro.observe(document.body);
+// Neu berechnen, wenn sich die Größe ändert, aber nicht, solange die Einstellungen (mit Tastatur) offen sind
+let fitT=null;
+const refit=()=>{clearTimeout(fitT);fitT=setTimeout(()=>{if(!$('#dSet').open)fit()},150)};
+const ro=new ResizeObserver(refit);ro.observe(document.body);
+addEventListener('resize',refit);addEventListener('orientationchange',refit);
+window.visualViewport?.addEventListener('resize',refit);
 
 // ---------- Platzieren, Ziehen, Vorlesen ----------
 function place(i,id){st.slots[i]=id;picked=null;save();render()}
@@ -273,7 +280,7 @@ setB.addEventListener('pointerdown',e=>{
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>setB.addEventListener(ev,stopHold));
 setB.addEventListener('contextmenu',e=>e.preventDefault());
 $('#done').addEventListener('click',()=>$('#dSet').close());
-$('#dSet').addEventListener('close',()=>{save();render()});
+$('#dSet').addEventListener('close',()=>{document.activeElement?.blur();save();render();setTimeout(fit,400)});
 $('#o3').addEventListener('change',e=>{st.three=e.target.checked;save()});
 $('#oLabels').addEventListener('change',e=>{st.labels=e.target.checked;save()});
 $('#oCols').addEventListener('change',e=>{st.cols=+e.target.value;save()});
